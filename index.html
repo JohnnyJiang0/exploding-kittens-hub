@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exploding Kittens — P&amp;W Hub</title>
+<style>
+  :root {
+    --bg: #111318; --panel: #1a1d24; --panel2: #22262f; --line: #2d323c;
+    --text: #e6e8ec; --muted: #9aa1ad; --accent: #4caf6a; --red: #e05252; --amber: #e0a838;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: #7fc79a; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 24px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; }
+  .spacer { flex: 1; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.on { background: var(--accent); } .dot.off { background: var(--red); }
+  nav { display: flex; gap: 4px; padding: 8px 24px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  nav button { background: none; border: 0; color: var(--muted); font: inherit; padding: 8px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+  nav button.active, nav button:hover { background: var(--panel2); color: var(--text); }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  section { display: none; } section.active { display: block; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  h3 { font-size: 14px; margin: 18px 0 8px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+  .row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+  input, select { background: var(--panel); border: 1px solid var(--line); color: var(--text); padding: 9px 12px; border-radius: 8px; font: inherit; min-width: 200px; }
+  input.sm, select.sm { min-width: 0; width: 120px; padding: 6px 8px; }
+  .btn { background: var(--accent); color: #0b1a10; border: 0; padding: 9px 16px; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
+  .btn.sm { padding: 6px 10px; font-size: 13px; }
+  .btn.ghost { background: var(--panel2); color: var(--text); }
+  .btn.danger { background: var(--red); color: #fff; }
+  .btn:disabled { opacity: .5; cursor: wait; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+  .narrow { max-width: 380px; margin: 40px auto; }
+  .narrow input { width: 100%; margin-bottom: 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+  .stat { background: var(--panel2); border-radius: 8px; padding: 10px 12px; display: block; }
+  .stat .k { font-size: 12px; color: var(--muted); text-transform: capitalize; } .stat .v { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat input { width: 100%; min-width: 0; margin-top: 4px; padding: 6px 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .4px; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); } .err { color: var(--red); } .ok { color: var(--accent); }
+  .pill { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--panel2); white-space: nowrap; }
+  .pill.good { color: var(--accent); } .pill.bad { color: var(--red); } .pill.warn { color: var(--amber); }
+  .flag { width: 64px; height: 42px; object-fit: cover; border-radius: 4px; float: right; }
+  pre { white-space: pre-wrap; background: var(--panel2); padding: 10px 12px; border-radius: 8px; font-size: 13px; margin: 6px 0 12px; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--line); padding: 10px 16px; border-radius: 10px; display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🐱 Exploding Kittens — P&amp;W Hub</h1>
+  <span class="chip"><span class="dot" id="botDot"></span><span id="botText">Checking bot…</span></span>
+  <span class="spacer"></span>
+  <span class="chip" id="userChip" hidden></span>
+  <button class="btn ghost sm" id="logout" hidden>Log out</button>
+</header>
+<nav id="tabs" hidden></nav>
+<main>
+  <div id="auth"></div>
+
+  <section id="mybank">
+    <div id="myBankOut"></div>
+    <div class="card">
+      <h2>Withdraw</h2>
+      <div id="wdForm"></div>
+      <div class="row" style="margin-top:12px"><input id="wdNote" placeholder="Note (optional)" style="flex:1"><button class="btn" id="wdGo">Request withdrawal</button></div>
+      <p class="muted">Gov approves the request and the bank sends it to your nation in game.</p>
+    </div>
+    <div class="card">
+      <h2>Deposit</h2>
+      <p class="muted">Deposit in game at the alliance bank; it shows up in your balance here right away.</p>
+      <a class="btn" id="depLink" target="_blank">Open alliance bank</a>
+    </div>
+    <h3>My requests</h3>
+    <div id="myReqOut"></div>
+  </section>
+
+  <section id="nation">
+    <div class="row"><input id="nationQ" placeholder="Nation ID, link or exact name"><button class="btn" id="nationGo">Look up</button></div>
+    <div id="nationOut"></div>
+  </section>
+  <section id="alliance">
+    <div class="row"><input id="aaQ" placeholder="Alliance ID"><button class="btn" id="aaGo">Load</button></div>
+    <div id="aaOut"></div>
+  </section>
+  <section id="wars">
+    <div class="row"><input id="warQ" placeholder="Alliance IDs, comma separated"><button class="btn" id="warGo">Active wars</button></div>
+    <div id="warOut"></div>
+    <h3>Wars logged by the bot</h3>
+    <div id="warLog"></div>
+  </section>
+  <section id="raid">
+    <div class="row">
+      <input id="raidQ" placeholder="Your nation ID or link">
+      <input id="raidInactive" class="sm" type="number" min="0" value="3" title="Minimum days inactive">
+      <label class="muted"><input type="checkbox" id="raidAligned" style="min-width:0"> alliances</label>
+      <label class="muted"><input type="checkbox" id="raidBeige" style="min-width:0"> beige</label>
+      <button class="btn" id="raidGo">Find targets</button>
+    </div>
+    <div id="raidOut"></div>
+  </section>
+  <section id="counter">
+    <div class="row"><input id="ctrQ" placeholder="Enemy nation ID or link"><input id="ctrAA" placeholder="Our alliance IDs"><button class="btn" id="ctrGo">Find counters</button></div>
+    <div id="ctrOut"></div>
+  </section>
+  <section id="spies">
+    <div class="row"><input id="spyQ" placeholder="Your nation ID or link"><input id="spyAA" placeholder="Enemy alliance ID"><button class="btn" id="spyGo">Find spy targets</button></div>
+    <div id="spyOut"></div>
+  </section>
+  <section id="records"><div id="recordsOut"></div></section>
+  <section id="requests">
+    <div id="reqOut"></div>
+    <div class="card">
+      <h2>Member balance</h2>
+      <div class="row"><input id="balQ" placeholder="Member nation ID or link"><button class="btn" id="balGo">Check</button></div>
+      <div id="balOut"></div>
+    </div>
+    <div class="card" data-rank="4">
+      <h2>Send from bank <span class="muted">(High Gov)</span></h2>
+      <div class="row"><input id="sendNation" placeholder="Nation ID or link"><input id="sendNote" placeholder="Note" style="flex:1"></div>
+      <div id="sendForm"></div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="sendGo">Send</button></div>
+    </div>
+  </section>
+  <section id="recruits"><div id="recOut"></div></section>
+  <section id="audit"><div id="auditOut"></div></section>
+  <section id="prices"><div id="priceOut"></div></section>
+  <section id="ranking"><div id="rankOut"></div></section>
+  <section id="users">
+    <div class="card">
+      <h2>Bank alliance</h2>
+      <div class="row"><input id="cfgAA" placeholder="Alliance ID"><button class="btn" id="cfgGo">Save</button></div>
+    </div>
+    <div class="card">
+      <h2>Add user</h2>
+      <div class="row">
+        <input id="nuName" placeholder="Username">
+        <input id="nuPass" type="password" placeholder="Password" autocomplete="new-password">
+        <select id="nuRole"></select>
+        <input id="nuNation" placeholder="Nation ID (for bank)">
+        <button class="btn" id="nuGo">Add</button>
+      </div>
+    </div>
+    <div id="usersOut"></div>
+  </section>
+  <section id="account">
+    <div class="card" style="max-width:420px">
+      <h2>Change my password</h2>
+      <input id="myPass" type="password" placeholder="New password" autocomplete="new-password" style="width:100%;margin-bottom:10px">
+      <button class="btn" id="myPassGo">Change password</button>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+const SUPABASE_URL = 'https://ytcggulnzyvixlsnmqwi.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_njroXZJ1kMQHCDBAw_cmjw_DZ-m4Tds';
+const EMAIL_DOMAIN = 'members.ekhub.app';
+const FN = `${SUPABASE_URL}/functions/v1/pnw`;
+const ROLES = { high_gov: 'High Gov', mid_gov: 'Mid Gov', low_gov: 'Low Gov', kitten: 'Kitten' };
+const RANK = { kitten: 1, low_gov: 2, mid_gov: 3, high_gov: 4 };
+const RES = ['money', 'food', 'coal', 'oil', 'uranium', 'iron', 'bauxite', 'lead', 'gasoline', 'munitions', 'steel', 'aluminum'];
+const TABS = [
+  ['mybank', 'My bank', 1], ['nation', 'Nation lookup', 1], ['alliance', 'Alliance', 1], ['wars', 'Wars', 1],
+  ['raid', 'Raid finder', 1], ['counter', 'Counters', 2], ['spies', 'Spy targets', 2], ['records', 'Bank records', 2],
+  ['requests', 'Withdraw requests', 3], ['recruits', 'Recruits', 2], ['audit', 'Audit', 3], ['prices', 'Market', 1],
+  ['ranking', 'Rankings', 1], ['users', 'Users', 4], ['account', 'Account', 1],
+];
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = (x) => Math.round(Number(x) || 0).toLocaleString('en-US');
+const ago = (d) => {
+  const s = (Date.now() - new Date(d)) / 1000;
+  if (s < 90) return 'just now';
+  if (s < 5400) return `${Math.round(s / 60)} min ago`;
+  if (s < 172800) return `${Math.round(s / 3600)} h ago`;
+  return `${Math.round(s / 86400)} days ago`;
+};
+const nationUrl = (id) => `https://politicsandwar.com/nation/id=${id}`;
+const aaUrl = (id) => `https://politicsandwar.com/alliance/id=${id}`;
+const loading = (el) => { el.innerHTML = '<p class="muted">Loading…</p>'; };
+const fail = (el, e) => { el.innerHTML = `<p class="err">${esc(e.message || e)}</p>`; };
+const idOf = (v) => { const m = String(v).match(/id=(\d+)/) || String(v).trim().match(/^(\d+)$/); return m ? m[1] : ''; };
+const idList = (v) => String(v).replace(/\s/g, '');
+const mil = (n) => `🪖${num(n.soldiers)} 🛡${num(n.tanks)} ✈️${num(n.aircraft)} 🚢${num(n.ships)}`;
+const nationCell = (n) => `<a href="${nationUrl(n.id)}" target="_blank">${esc(n.nation_name)}</a><br><span class="muted">${esc(n.alliance?.name || 'None')}</span>`;
+const resAmount = (k, v) => (k === 'money' ? `$${num(v)}` : `${num(v)} ${k}`);
+const resLine = (r) => RES.filter((k) => Number(r?.[k])).map((k) => resAmount(k, r[k])).join(', ') || 'nothing';
+function toast(msg, bad) { const t = $('toast'); t.textContent = msg; t.className = `toast ${bad ? 'err' : 'ok'}`; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => { t.style.display = 'none'; }, 4000); }
+
+// ---------- Session ----------
+let session = JSON.parse(localStorage.session || 'null');
+let me = null; let allianceId = null;
+const saveSession = (s) => { session = s ? { ...s, expires_at: s.expires_at || Math.floor(Date.now() / 1000) + s.expires_in } : null; localStorage.session = JSON.stringify(session); };
+async function token() {
+  if (!session) return null;
+  if (session.expires_at * 1000 < Date.now() + 60000) {
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+      method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: session.refresh_token }),
+    });
+    if (!r.ok) { saveSession(null); location.reload(); return null; }
+    saveSession(await r.json());
+  }
+  return session.access_token;
+}
+async function headers() { const t = await token(); return t ? { apikey: SUPABASE_KEY, Authorization: `Bearer ${t}` } : { apikey: SUPABASE_KEY }; }
+
+async function live(type, q = '', extra = {}) {
+  const r = await fetch(`${FN}?${new URLSearchParams({ type, q, ...extra })}`, { headers: await headers() });
+  const body = await r.json();
+  if (!r.ok) throw new Error(body.error || `Error ${r.status}`);
+  return body;
+}
+async function act(action, body = {}) {
+  const r = await fetch(FN, { method: 'POST', headers: { ...(await headers()), 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...body }) });
+  const res = await r.json();
+  if (!r.ok) throw new Error(res.error || `Error ${r.status}`);
+  return res;
+}
+async function table(name, query) {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${name}?${query}`, { headers: await headers() });
+  if (!r.ok) throw new Error(`Could not load ${name}`);
+  return r.json();
+}
+// Run a button's action with the button disabled meanwhile.
+async function busy(btn, fn) { btn.disabled = true; try { await fn(); } finally { btn.disabled = false; } }
+
+async function login(username, password) {
+  const r = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+    method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: `${username.trim().toLowerCase()}@${EMAIL_DOMAIN}`, password }),
+  });
+  const body = await r.json();
+  if (!r.ok) throw new Error(body.error_description === 'Invalid login credentials' || body.msg === 'Invalid login credentials' ? 'Wrong username or password' : (body.error_description || body.msg || 'Login failed'));
+  saveSession(body);
+}
+
+function authScreen(setupNeeded) {
+  $('auth').innerHTML = `<div class="card narrow">
+    <h2>${setupNeeded ? 'Create the first High Gov account' : 'Log in'}</h2>
+    <input id="lgUser" placeholder="Username" autocomplete="username">
+    <input id="lgPass" type="password" placeholder="Password" autocomplete="${setupNeeded ? 'new-password' : 'current-password'}">
+    ${setupNeeded ? '<input id="lgNation" placeholder="Your nation ID (for the bank)">' : ''}
+    <button class="btn" id="lgGo" style="width:100%">${setupNeeded ? 'Create account' : 'Log in'}</button>
+    <p class="err" id="lgErr"></p>
+  </div>`;
+  const go = () => busy($('lgGo'), async () => {
+    try {
+      const u = $('lgUser').value.trim().toLowerCase();
+      if (setupNeeded) await act('setup', { username: u, password: $('lgPass').value, nation_id: idOf($('lgNation').value) });
+      await login(u, $('lgPass').value);
+      location.reload();
+    } catch (e) { $('lgErr').textContent = e.message; }
+  });
+  $('lgGo').onclick = go;
+  $('lgPass').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+}
+
+// ---------- Tabs ----------
+const loaded = {};
+function show(tab) {
+  if (!TABS.some(([id, , r]) => id === tab && RANK[me.role] >= r)) tab = 'mybank';
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('section').forEach((s) => s.classList.toggle('active', s.id === tab));
+  history.replaceState(null, '', `#${tab}`);
+  if (!loaded[tab] && LOADERS[tab]) { loaded[tab] = true; LOADERS[tab](); }
+}
+$('tabs').addEventListener('click', (e) => { if (e.target.dataset.tab) show(e.target.dataset.tab); });
+$('logout').onclick = async () => {
+  await fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: 'POST', headers: await headers() }).catch(() => {});
+  saveSession(null); location.hash = ''; location.reload();
+};
+
+async function botStatus() {
+  try {
+    const [s] = await table('bot_status', 'select=last_seen');
+    const on = s && Date.now() - new Date(s.last_seen) < 3 * 60 * 1000;
+    $('botDot').className = `dot ${on ? 'on' : 'off'}`;
+    $('botText').textContent = on ? 'Bot online' : s ? `Bot offline · last seen ${ago(s.last_seen)}` : 'Bot never seen';
+  } catch { $('botText').textContent = 'Bot status unknown'; }
+}
+
+// Number inputs for every resource; read back only the ones filled in.
+const amountForm = (prefix) => `<div class="grid">${RES.map((k) => `<label class="stat"><div class="k">${k}</div>
+  <input id="${prefix}-${k}" type="number" min="0" step="any" placeholder="0"></label>`).join('')}</div>`;
+const readAmounts = (prefix) => Object.fromEntries(RES.map((k) => [k, Number($(`${prefix}-${k}`).value) || 0]).filter(([, v]) => v > 0));
+const clearAmounts = (prefix) => RES.forEach((k) => { $(`${prefix}-${k}`).value = ''; });
+const statusPill = (s) => `<span class="pill ${{ sent: 'good', denied: 'bad', cancelled: 'bad', pending: 'warn', processing: 'warn' }[s] || ''}">${esc(s)}</span>`;
+
+// ---------- My bank ----------
+async function myBank() {
+  const out = $('myBankOut'); loading(out);
+  if (allianceId) $('depLink').href = `https://politicsandwar.com/alliance/id=${allianceId}&display=bank`;
+  try {
+    const b = await act('my_bank');
+    out.innerHTML = `<div class="card"><h2>My balance <span class="muted">· nation ${esc(b.nation_id)}</span></h2>
+      <div class="grid">${RES.map((k) => `<div class="stat"><div class="k">${k}</div><div class="v ${b.total[k] < 0 ? 'err' : ''}">${k === 'money' ? '$' : ''}${num(b.total[k])}</div>
+        ${b.pending[k] ? `<div class="muted" style="font-size:12px">${num(b.pending[k])} pending</div>` : ''}</div>`).join('')}</div>
+      <p class="muted">Deposits minus withdrawals. Taxes are not counted.</p></div>`;
+  } catch (e) { fail(out, e); }
+  myRequests();
+}
+async function myRequests() {
+  const out = $('myReqOut');
+  try {
+    const rows = await table('withdraw_requests', `select=*&user_id=eq.${me.id}&order=created_at.desc&limit=50`);
+    out.innerHTML = rows.length ? `<div class="card"><table><thead><tr><th>When</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>
+      ${rows.map((r) => `<tr><td class="muted">${ago(r.created_at)}</td><td>${esc(resLine(r.amounts))}${r.note ? `<br><span class="muted">${esc(r.note)}</span>` : ''}${r.error ? `<br><span class="err">${esc(r.error)}</span>` : ''}</td>
+        <td>${statusPill(r.status)}${r.handled_by ? `<br><span class="muted">${esc(r.handled_by)}</span>` : ''}</td>
+        <td>${r.status === 'pending' ? `<button class="btn ghost sm" data-cancel="${r.id}">Cancel</button>` : ''}</td></tr>`).join('')}
+      </tbody></table></div>` : '<p class="muted">No requests yet.</p>';
+  } catch (e) { fail(out, e); }
+}
+$('wdForm').innerHTML = amountForm('wd');
+$('wdGo').onclick = () => busy($('wdGo'), async () => {
+  try {
+    await act('request', { amounts: readAmounts('wd'), note: $('wdNote').value });
+    clearAmounts('wd'); $('wdNote').value = '';
+    toast('Withdrawal requested'); myBank();
+  } catch (e) { toast(e.message, true); }
+});
+$('myReqOut').addEventListener('click', async (e) => {
+  const id = e.target.dataset.cancel; if (!id) return;
+  try { await act('cancel', { id: Number(id) }); toast('Request cancelled'); myBank(); } catch (err) { toast(err.message, true); }
+});
+
+// ---------- Withdraw requests (Mid Gov+) ----------
+async function requests() {
+  const out = $('reqOut'); loading(out);
+  try {
+    const rows = await table('withdraw_requests', 'select=*&order=created_at.desc&limit=100');
+    const pending = rows.filter((r) => r.status === 'pending' || r.status === 'processing');
+    const done = rows.filter((r) => !pending.includes(r));
+    const row = (r, buttons) => `<tr><td class="muted">${ago(r.created_at)}</td><td>${esc(r.username || '')}<br><a href="${nationUrl(r.nation_id)}" target="_blank">nation ${esc(r.nation_id)}</a></td>
+      <td>${esc(resLine(r.amounts))}${r.note ? `<br><span class="muted">${esc(r.note)}</span>` : ''}${r.error ? `<br><span class="err">${esc(r.error)}</span>` : ''}</td>
+      <td>${statusPill(r.status)}${r.handled_by ? `<br><span class="muted">${esc(r.handled_by)} · ${ago(r.handled_at)}</span>` : ''}</td>
+      <td style="white-space:nowrap">${buttons && r.status === 'pending' ? `<button class="btn sm" data-approve="${r.id}">Approve &amp; send</button> <button class="btn danger sm" data-deny="${r.id}">Deny</button>` : ''}</td></tr>`;
+    const head = '<thead><tr><th>When</th><th>Who</th><th>Amount</th><th>Status</th><th></th></tr></thead>';
+    out.innerHTML = `<div class="card"><h2>Pending (${pending.length})</h2>${pending.length ? `<table>${head}<tbody>${pending.map((r) => row(r, true)).join('')}</tbody></table>` : '<p class="muted">Nothing waiting.</p>'}</div>
+      <div class="card"><h2>History</h2>${done.length ? `<table>${head}<tbody>${done.map((r) => row(r)).join('')}</tbody></table>` : '<p class="muted">No history yet.</p>'}</div>`;
+  } catch (e) { fail(out, e); }
+}
+$('reqOut').addEventListener('click', (e) => {
+  const approve = e.target.dataset.approve; const deny = e.target.dataset.deny;
+  if (!approve && !deny) return;
+  busy(e.target, async () => {
+    try {
+      await act(approve ? 'approve' : 'deny', { id: Number(approve || deny) });
+      toast(approve ? 'Sent' : 'Denied');
+    } catch (err) { toast(err.message, true); }
+    requests();
+  });
+});
+$('balGo').onclick = () => busy($('balGo'), async () => {
+  const out = $('balOut'); const q = idOf($('balQ').value); if (!q) return;
+  loading(out);
+  try {
+    const { total } = await act('member_balance', { nation_id: q });
+    out.innerHTML = `<div class="grid">${RES.map((k) => `<div class="stat"><div class="k">${k}</div><div class="v">${k === 'money' ? '$' : ''}${num(total[k])}</div></div>`).join('')}</div>`;
+  } catch (e) { fail(out, e); }
+});
+$('sendForm').innerHTML = amountForm('sd');
+$('sendGo').onclick = () => busy($('sendGo'), async () => {
+  try {
+    const nation = idOf($('sendNation').value);
+    if (!nation) throw new Error('Enter a nation ID or link');
+    await act('send', { nation_id: nation, amounts: readAmounts('sd'), note: $('sendNote').value });
+    clearAmounts('sd'); toast('Sent'); requests();
+  } catch (e) { toast(e.message, true); }
+});
+
+// ---------- Users (High Gov) ----------
+$('nuRole').innerHTML = Object.entries(ROLES).reverse().map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+async function users() {
+  const out = $('usersOut'); loading(out);
+  $('cfgAA').value = allianceId || '';
+  try {
+    const list = await act('users');
+    out.innerHTML = `<div class="card"><table><thead><tr><th>User</th><th>Role</th><th>Nation</th><th>New password</th><th></th></tr></thead><tbody>
+      ${list.map((u) => `<tr data-id="${u.id}"><td>${esc(u.username)}${u.id === me.id ? ' <span class="muted">(you)</span>' : ''}<br><span class="muted">since ${new Date(u.created_at).toISOString().slice(0, 10)}</span></td>
+        <td><select class="sm" data-role ${u.id === me.id ? 'disabled' : ''}>${Object.entries(ROLES).map(([v, l]) => `<option value="${v}" ${v === u.role ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
+        <td><input class="sm" data-nation value="${esc(u.nation_id ?? '')}" placeholder="ID"> <button class="btn ghost sm" data-save-nation>Save</button></td>
+        <td><input class="sm" type="password" data-pass placeholder="New password" autocomplete="new-password"> <button class="btn ghost sm" data-set-pass>Set</button></td>
+        <td>${u.id === me.id ? '' : '<button class="btn danger sm" data-delete>Delete</button>'}</td></tr>`).join('')}
+      </tbody></table></div>`;
+  } catch (e) { fail(out, e); }
+}
+$('usersOut').addEventListener('change', async (e) => {
+  if (!e.target.hasAttribute('data-role')) return;
+  const id = e.target.closest('tr').dataset.id;
+  try { await act('set_role', { id, role: e.target.value }); toast(`Role set to ${ROLES[e.target.value]}`); } catch (err) { toast(err.message, true); users(); }
+});
+$('usersOut').addEventListener('click', (e) => {
+  const tr = e.target.closest('tr'); if (!tr || e.target.tagName !== 'BUTTON') return;
+  const id = tr.dataset.id;
+  busy(e.target, async () => {
+    try {
+      if (e.target.hasAttribute('data-save-nation')) { await act('set_nation', { id, nation_id: idOf(tr.querySelector('[data-nation]').value) }); toast('Nation saved'); }
+      if (e.target.hasAttribute('data-set-pass')) { await act('set_password', { id, password: tr.querySelector('[data-pass]').value }); tr.querySelector('[data-pass]').value = ''; toast('Password changed'); }
+      if (e.target.hasAttribute('data-delete')) {
+        if (e.target.dataset.armed !== '1') { e.target.dataset.armed = '1'; e.target.textContent = 'Click again to delete'; return; }
+        await act('delete_user', { id }); toast('User deleted'); users();
+      }
+    } catch (err) { toast(err.message, true); }
+  });
+});
+$('nuGo').onclick = () => busy($('nuGo'), async () => {
+  try {
+    await act('create_user', { username: $('nuName').value, password: $('nuPass').value, role: $('nuRole').value, nation_id: idOf($('nuNation').value) });
+    toast(`Added ${$('nuName').value}`); $('nuName').value = ''; $('nuPass').value = ''; $('nuNation').value = ''; users();
+  } catch (e) { toast(e.message, true); }
+});
+$('cfgGo').onclick = () => busy($('cfgGo'), async () => {
+  try { const c = await act('set_alliance', { alliance_id: idOf($('cfgAA').value) }); allianceId = c.alliance_id; toast('Bank alliance saved'); } catch (e) { toast(e.message, true); }
+});
+
+// ---------- Account ----------
+$('myPassGo').onclick = () => busy($('myPassGo'), async () => {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, { method: 'PUT', headers: { ...(await headers()), 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('myPass').value }) });
+    const b = await r.json();
+    if (!r.ok) throw new Error(b.msg || b.error_description || 'Could not change password');
+    $('myPass').value = ''; toast('Password changed');
+  } catch (e) { toast(e.message, true); }
+});
+
+// ---------- Nation lookup ----------
+async function lookupNation() {
+  const out = $('nationOut');
+  let q = $('nationQ').value.trim();
+  const m = q.match(/id=(\d+)/); if (m) q = m[1];
+  if (!q) return;
+  loading(out);
+  try {
+    const n = (await live('nation', q)).nations.data[0];
+    if (!n) { out.innerHTML = '<p class="muted">Nation not found.</p>'; return; }
+    const stat = (k, v) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+    out.innerHTML = `<div class="card">
+      ${n.flag ? `<img class="flag" src="${esc(n.flag)}" alt="">` : ''}
+      <h2><a href="${nationUrl(n.id)}" target="_blank">${esc(n.nation_name)}</a> <span class="muted">— ${esc(n.leader_name)}</span></h2>
+      <p class="muted">${n.alliance ? `<a href="${aaUrl(n.alliance.id)}" target="_blank">${esc(n.alliance.name)}</a> · ${esc(n.alliance_position.toLowerCase())}` : 'No alliance'}
+        · ${esc(n.color)} · ${esc(n.continent)} · active ${ago(n.last_active)}${n.discord ? ` · Discord: ${esc(n.discord)}` : ''}</p>
+      <div class="grid">
+        ${stat('Score', num(n.score))}${stat('Cities', n.num_cities)}
+        ${stat('Soldiers', num(n.soldiers))}${stat('Tanks', num(n.tanks))}${stat('Aircraft', num(n.aircraft))}${stat('Ships', num(n.ships))}
+        ${stat('Missiles', num(n.missiles))}${stat('Nukes', num(n.nukes))}${stat('Spies', num(n.spies))}
+        ${stat('Wars', `${n.offensive_wars_count} off / ${n.defensive_wars_count} def`)}
+        ${stat('Beige', n.beige_turns ? `${n.beige_turns} turns` : 'No')}${stat('Policies', `${esc(n.war_policy)} / ${esc(n.domestic_policy)}`)}
+      </div>
+      <div id="nationLoot" class="muted" style="margin-top:12px">Checking loot history…</div>
+    </div>`;
+    const { loot } = await live('loot', n.id);
+    $('nationLoot').innerHTML = loot ? `💰 Last beaten ${ago(loot.end)} (${esc(loot.type.toLowerCase())} war): <b class="ok">$${num(loot.value)}</b> looted — ${esc(resLine(loot.loot || { money: loot.war_money }))}` : 'Not beaten in the last year: no loot record.';
+  } catch (e) { fail(out, e); }
+}
+$('nationGo').onclick = lookupNation;
+$('nationQ').onkeydown = (e) => { if (e.key === 'Enter') lookupNation(); };
+
+// ---------- Alliance ----------
+async function loadAlliance() {
+  const out = $('aaOut');
+  const q = $('aaQ').value.trim();
+  if (!/^\d+$/.test(q)) return;
+  localStorage.aa = q;
+  loading(out);
+  try {
+    const a = (await live('alliance', q)).alliances.data[0];
+    if (!a) { out.innerHTML = '<p class="muted">Alliance not found.</p>'; return; }
+    const members = a.nations.filter((n) => n.alliance_position !== 'APPLICANT').sort((x, y) => y.score - x.score);
+    const sum = (k) => members.reduce((t, n) => t + n[k], 0);
+    const stat = (k, v) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+    const active = members.filter((n) => !n.vacation_mode_turns);
+    const cities = active.reduce((t, n) => t + n.num_cities, 0) || 1;
+    const MAX = { soldiers: 15000, tanks: 1250, aircraft: 75, ships: 15 };
+    out.innerHTML = `<div class="card">
+      ${a.flag ? `<img class="flag" src="${esc(a.flag)}" alt="">` : ''}
+      <h2><a href="${aaUrl(a.id)}" target="_blank">${esc(a.name)}</a> ${a.acronym ? `<span class="muted">(${esc(a.acronym)})</span>` : ''}</h2>
+      <div class="grid">
+        ${stat('Rank', `#${a.rank}`)}${stat('Score', num(a.score))}${stat('Color', esc(a.color))}
+        ${stat('Members', `${members.length} (+${a.nations.length - members.length} applicants)`)}${stat('Cities', num(sum('num_cities')))}
+        ${stat('Soldiers', num(sum('soldiers')))}${stat('Tanks', num(sum('tanks')))}${stat('Aircraft', num(sum('aircraft')))}${stat('Ships', num(sum('ships')))}
+        ${stat('Missiles', num(sum('missiles')))}${stat('Nukes', num(sum('nukes')))}${stat('Spies', num(sum('spies')))}
+      </div>
+      <h3>Militarization <span style="text-transform:none">(% of max, members not in VM)</span></h3>
+      <div class="grid">${Object.entries(MAX).map(([k, per]) => stat(k, `${((active.reduce((t, n) => t + n[k], 0) / (cities * per)) * 100).toFixed(1)}%`)).join('')}</div></div>
+      <div class="card"><table><thead><tr><th>Nation</th><th>Position</th><th class="num">Cities</th><th class="num">Score</th><th>Military</th><th>Active</th></tr></thead><tbody>
+      ${members.map((n) => `<tr><td><a href="${nationUrl(n.id)}" target="_blank">${esc(n.nation_name)}</a><br><span class="muted">${esc(n.leader_name)}</span></td>
+        <td>${esc(n.alliance_position.toLowerCase())}${n.vacation_mode_turns ? ' · VM' : ''}</td><td class="num">${n.num_cities}</td><td class="num">${num(n.score)}</td>
+        <td class="muted">${mil(n)}</td><td class="muted">${ago(n.last_active)}</td></tr>`).join('')}
+      </tbody></table></div>`;
+  } catch (e) { fail(out, e); }
+}
+$('aaGo').onclick = loadAlliance;
+$('aaQ').onkeydown = (e) => { if (e.key === 'Enter') loadAlliance(); };
+
+// ---------- Wars ----------
+async function activeWars() {
+  const out = $('warOut');
+  const q = idList($('warQ').value);
+  if (!/^[\d,]+$/.test(q)) return;
+  localStorage.wars = q;
+  loading(out);
+  try {
+    const ours = new Set(q.split(','));
+    const wars = (await live('wars', q)).wars.data;
+    if (!wars.length) { out.innerHTML = '<p class="muted">No active wars.</p>'; return; }
+    out.innerHTML = `<div class="card"><table><thead><tr><th></th><th>Attacker</th><th>Defender</th><th>Type</th><th class="num">Resistance</th><th class="num">Turns left</th></tr></thead><tbody>
+      ${wars.map((w) => { const off = ours.has(String(w.att_alliance_id)); return `<tr>
+        <td><span class="pill ${off ? 'good' : 'bad'}">${off ? 'Offensive' : 'Defensive'}</span></td>
+        <td>${nationCell(w.attacker || {})}</td><td>${nationCell(w.defender || {})}</td>
+        <td>${esc(w.war_type.toLowerCase())}</td><td class="num">${w.att_resistance} / ${w.def_resistance}</td><td class="num">${w.turns_left}</td></tr>`; }).join('')}
+      </tbody></table></div>`;
+  } catch (e) { fail(out, e); }
+}
+$('warGo').onclick = activeWars;
+async function warLog() {
+  const out = $('warLog');
+  try {
+    const wars = await table('wars', 'select=*&order=date.desc&limit=50');
+    out.innerHTML = wars.length ? `<div class="card"><table><thead><tr><th></th><th>Attacker</th><th>Defender</th><th>Type</th><th>When</th></tr></thead><tbody>
+      ${wars.map((w) => `<tr><td><span class="pill ${w.offensive ? 'good' : 'bad'}">${w.offensive ? 'Offensive' : 'Defensive'}</span></td>
+        <td><a href="${nationUrl(w.att_id)}" target="_blank">${esc(w.att_name)}</a><br><span class="muted">${esc(w.att_alliance || 'None')}</span></td>
+        <td><a href="${nationUrl(w.def_id)}" target="_blank">${esc(w.def_name)}</a><br><span class="muted">${esc(w.def_alliance || 'None')}</span></td>
+        <td>${esc((w.war_type || '').toLowerCase())}</td><td class="muted">${ago(w.date)}</td></tr>`).join('')}
+      </tbody></table></div>` : '<p class="muted">No wars logged yet.</p>';
+  } catch (e) { fail(out, e); }
+}
+
+// ---------- Raid finder ----------
+async function raid() {
+  const out = $('raidOut');
+  const q = idOf($('raidQ').value);
+  if (!q) return;
+  localStorage.raidQ = $('raidQ').value;
+  loading(out);
+  try {
+    const r = await live('raid', q, { inactive: $('raidInactive').value || 3, aligned: $('raidAligned').checked ? '1' : '0', beige: $('raidBeige').checked ? '1' : '0' });
+    const ground = (n) => n.soldiers * 1.75 + n.tanks * 40;
+    const odds = (t) => { const g = ground(r.me) / Math.max(ground(t), 1); return ground(t) === 0 ? '<span class="pill good">no army</span>' : g >= 1.2 ? '<span class="pill good">you win</span>' : g >= 0.8 ? '<span class="pill warn">close</span>' : '<span class="pill bad">they win</span>'; };
+    out.innerHTML = `<p class="muted">${esc(r.me.nation_name)} · score ${num(r.me.score)} · range ${num(r.range[0])}–${num(r.range[1])} · ${r.targets.length} targets · most loot first</p>
+      ${r.targets.length ? `<div class="card"><table><thead><tr><th>Nation</th><th>Last loot</th><th class="num">Cities</th><th>Military</th><th>Ground</th><th>Inactive</th><th class="num">Def</th><th></th></tr></thead><tbody>
+      ${r.targets.map((n) => `<tr><td>${nationCell(n)}</td>
+        <td>${n.last_loot ? `<b class="ok">$${num(n.last_loot.value)}</b><br><span class="muted">${ago(n.last_loot.end)}</span>` : '<span class="muted">unknown</span>'}</td>
+        <td class="num">${n.num_cities}</td><td class="muted">${mil(n)}</td><td>${odds(n)}</td>
+        <td class="muted">${ago(n.last_active)}${n.beige_turns ? `<br>beige ${n.beige_turns}` : ''}</td><td class="num">${n.defensive_wars_count}/3</td>
+        <td><a class="btn sm" target="_blank" href="https://politicsandwar.com/nation/war/declare/id=${n.id}">Declare</a></td></tr>`).join('')}
+      </tbody></table></div>` : '<p class="muted">No open targets in range: they are in beige or all 3 defensive slots are taken.</p>'}`;
+  } catch (e) { fail(out, e); }
+}
+$('raidGo').onclick = () => busy($('raidGo'), raid);
+
+// ---------- Counters / spies ----------
+async function counter() {
+  const out = $('ctrOut');
+  const q = idOf($('ctrQ').value); const aa = idList($('ctrAA').value);
+  if (!q || !aa) return;
+  localStorage.ctrAA = aa;
+  loading(out);
+  try {
+    const r = await live('counter', q, { aa });
+    const e = r.enemy;
+    out.innerHTML = `<div class="card"><h2>Enemy: <a href="${nationUrl(e.id)}" target="_blank">${esc(e.nation_name)}</a></h2>
+      <p class="muted">${esc(e.alliance?.name || 'None')} · C${e.num_cities} · score ${num(e.score)} · ${mil(e)}</p></div>
+      ${r.options.length ? `<div class="card"><table><thead><tr><th>Member</th><th class="num">Cities</th><th class="num">Score</th><th>Military</th><th class="num">Off wars</th><th>Active</th></tr></thead><tbody>
+      ${r.options.map((n) => `<tr><td>${nationCell(n)}</td><td class="num">${n.num_cities}</td><td class="num">${num(n.score)}</td>
+        <td class="muted">${mil(n)}</td><td class="num">${n.offensive_wars_count}/5</td><td class="muted">${ago(n.last_active)}</td></tr>`).join('')}
+      </tbody></table></div>` : '<p class="muted">Nobody in range has a free slot.</p>'}`;
+  } catch (e) { fail(out, e); }
+}
+$('ctrGo').onclick = () => busy($('ctrGo'), counter);
+async function spies() {
+  const out = $('spyOut');
+  const q = idOf($('spyQ').value); const aa = idList($('spyAA').value);
+  if (!q || !aa) return;
+  loading(out);
+  try {
+    const r = await live('spies', q, { aa });
+    out.innerHTML = r.targets.length ? `<div class="card"><table><thead><tr><th>Nation</th><th class="num">Spies</th><th class="num">Cities</th><th class="num">Score</th><th>Military</th></tr></thead><tbody>
+      ${r.targets.map((n) => `<tr><td>${nationCell(n)}</td><td class="num">${n.spies}</td><td class="num">${n.num_cities}</td><td class="num">${num(n.score)}</td><td class="muted">${mil(n)}</td></tr>`).join('')}
+      </tbody></table></div>` : '<p class="muted">Nobody from that alliance is in your spy range.</p>';
+  } catch (e) { fail(out, e); }
+}
+$('spyGo').onclick = () => busy($('spyGo'), spies);
+
+// ---------- Bank records (Low Gov+) ----------
+async function records() {
+  const out = $('recordsOut'); loading(out);
+  try {
+    const { records: list } = await live('bank');
+    const aa = String(allianceId);
+    out.innerHTML = `<div class="card"><table><thead><tr><th>When</th><th></th><th>Who</th><th>Amount</th><th>Note</th></tr></thead><tbody>
+      ${list.map((r) => { const inbound = r.receiver_type === 2 && String(r.receiver_id) === aa;
+        const id = inbound ? r.sender_id : r.receiver_id; const type = inbound ? r.sender_type : r.receiver_type;
+        const who = type === 1 ? `<a href="${nationUrl(id)}" target="_blank">nation ${id}</a>` : `<a href="${aaUrl(id)}" target="_blank">alliance ${id}</a>`;
+        return `<tr><td class="muted">${ago(r.date)}</td><td><span class="pill ${inbound ? 'good' : 'bad'}">${inbound ? 'In' : 'Out'}</span></td>
+        <td>${who}</td><td>${esc(resLine(r))}</td><td class="muted">${esc(r.note || (r.tax_id ? 'tax' : ''))}</td></tr>`; }).join('')}
+      </tbody></table></div>`;
+  } catch (e) { fail(out, e); }
+}
+
+// ---------- Recruits, audit, market, ranking ----------
+async function recruits() {
+  const out = $('recOut'); loading(out);
+  try {
+    const rows = await table('recruits', 'select=*&order=posted_at.desc&limit=100');
+    out.innerHTML = rows.length ? `<div class="card"><table><thead><tr><th>Nation</th><th>Discord</th><th class="num">Cities</th><th class="num">Score</th><th>Posted</th></tr></thead><tbody>
+      ${rows.map((r) => `<tr><td><a href="${nationUrl(r.nation_id)}" target="_blank">${esc(r.nation_name)}</a><br><span class="muted">${esc(r.leader_name)}</span></td>
+        <td><code>${esc(r.discord)}</code></td><td class="num">${r.cities ?? ''}</td><td class="num">${num(r.score)}</td><td class="muted">${ago(r.posted_at)}</td></tr>`).join('')}
+      </tbody></table></div>` : '<p class="muted">No recruits yet.</p>';
+  } catch (e) { fail(out, e); }
+}
+async function audit() {
+  const out = $('auditOut'); loading(out);
+  try {
+    const [a] = await table('audits', 'select=*&order=created_at.desc&limit=1');
+    if (!a) { out.innerHTML = '<p class="muted">No audit yet.</p>'; return; }
+    const cats = Object.values(a.report).filter((c) => c.groups.length);
+    out.innerHTML = `<h2>📊 Alliance Audits Overview — ${esc(a.alliances)} | C${a.min_cities}+</h2>
+      <p class="muted">${a.members_checked} members checked · ${ago(a.created_at)}</p>
+      ${cats.length ? cats.map((c) => { const count = c.groups.reduce((t, g) => t + g.names.length, 0); return `<div class="card"><h2>${esc(c.label)} (${count})</h2>
+        ${c.groups.map((g) => `<div>${esc(g.msg)}</div><pre>${esc(g.names.join(' '))}</pre>`).join('')}</div>`; }).join('') : '<p>No issues found.</p>'}`;
+  } catch (e) { fail(out, e); }
+}
+async function prices() {
+  const out = $('priceOut'); loading(out);
+  try {
+    const p = (await live('prices')).tradeprices.data[0];
+    const keys = ['food', 'coal', 'oil', 'uranium', 'iron', 'bauxite', 'lead', 'gasoline', 'munitions', 'steel', 'aluminum', 'credits'];
+    out.innerHTML = `<div class="card"><div class="grid">${keys.map((k) => `<div class="stat"><div class="k">${k}</div><div class="v">$${num(p[k])}</div></div>`).join('')}</div>
+      <p class="muted">Updated ${ago(p.date)}</p></div>`;
+  } catch (e) { fail(out, e); }
+}
+async function ranking() {
+  const out = $('rankOut'); loading(out);
+  try {
+    const list = (await live('ranking')).alliances.data;
+    out.innerHTML = `<div class="card"><table><thead><tr><th>#</th><th>Alliance</th><th>Color</th><th class="num">Score</th></tr></thead><tbody>
+      ${list.map((a, i) => `<tr><td>${i + 1}</td><td><a href="${aaUrl(a.id)}" target="_blank">${esc(a.name)}</a> <span class="muted">${esc(a.acronym || '')}</span></td>
+        <td>${esc(a.color)}</td><td class="num">${num(a.score)}</td></tr>`).join('')}</tbody></table></div>`;
+  } catch (e) { fail(out, e); }
+}
+
+const LOADERS = {
+  mybank: myBank, requests, users, records, recruits, audit, prices, ranking,
+  wars: () => { if (localStorage.wars) { $('warQ').value = localStorage.wars; activeWars(); } warLog(); },
+  alliance: () => { if (localStorage.aa) { $('aaQ').value = localStorage.aa; loadAlliance(); } },
+  raid: () => { $('raidQ').value = localStorage.raidQ || me.nation_id || ''; },
+  spies: () => { $('spyQ').value = me.nation_id || ''; },
+  counter: () => { $('ctrAA').value = localStorage.ctrAA || allianceId || ''; },
+};
+
+// ---------- Start ----------
+(async () => {
+  botStatus(); setInterval(botStatus, 60000);
+  try {
+    const r = await act('me');
+    if (!r.me) { saveSession(null); authScreen(r.setup_needed); return; }
+    me = r.me; allianceId = r.alliance_id;
+  } catch (e) { $('auth').innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  const rank = RANK[me.role];
+  $('userChip').hidden = false; $('logout').hidden = false;
+  $('userChip').textContent = `${me.username} · ${ROLES[me.role]}`;
+  $('tabs').hidden = false;
+  $('tabs').innerHTML = TABS.filter(([, , r]) => rank >= r).map(([id, label]) => `<button data-tab="${id}">${label}</button>`).join('');
+  document.querySelectorAll('[data-rank]').forEach((el) => { el.hidden = rank < Number(el.dataset.rank); });
+  show((location.hash || '#mybank').slice(1));
+})();
+</script>
+</body>
+</html>
